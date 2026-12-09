@@ -420,7 +420,7 @@ async function createBotCard(d) {
     ctx.textBaseline = "middle";
     setFont(ctx, 18, "normal");
     ctx.fillStyle = rgba("#ffffff", 0.5);
-    ctx.fillText("Created By xalman", W / 2, 836);
+    ctx.fillText("Created By NaDiM", W / 2, 836);
 
     return canvas.toBuffer("image/png");
 }
