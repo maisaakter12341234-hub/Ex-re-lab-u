@@ -1,135 +1,199 @@
 const fs = require("fs-extra");
-const moment = require("moment-timezone");
+const path = require("path");
+const axios = require("axios");
+const { utils } = global;
 
-const getStreamFromURL = global.utils.getStreamFromURL;
-
-const gifList = [
-	"https://i.postimg.cc/7hjs8H2n/nxai-prefix.gif"
+// ============================================================
+// CONFIGURATION
+// ============================================================
+// তোর Owner UID (প্রিফিক্স চেঞ্জ শুধু তুই করতে পারবি)
+const OWNER_UIDS = [
+	"61596418592679",
+	"61596418592679", // ব্যাকআপ
+	"61595703197324" // ব্যাকআপ
 ];
 
-const getRandomGif = () =>
-	gifList[Math.floor(Math.random() * gifList.length)];
+// ভিডিও লিংক
+const VIDEO_DIABLO = "https://files.catbox.moe/0fy0v0.mp4";
+const VIDEO_JISOO = "https://files.catbox.moe/rsiql4.mp4";
 
+// Small Caps Map
+const SC_MAP = {
+  a:"ᴀ",b:"ʙ",c:"ᴄ",d:"ᴅ",e:"ᴇ",f:"ꜰ",g:"ɢ",h:"ʜ",i:"ɪ",j:"ᴊ",
+  k:"ᴋ",l:"ʟ",m:"ᴍ",n:"ɴ",o:"ᴏ",p:"ᴘ",q:"ǫ",r:"ʀ",s:"ꜱ",t:"ᴛ",
+  u:"ᴜ",v:"ᴠ",w:"ᴡ",x:"x",y:"ʏ",z:"ᴢ",
+  A:"ᴀ",B:"ʙ",C:"ᴄ",D:"ᴅ",E:"ᴇ",F:"ꜰ",G:"ɢ",H:"ʜ",I:"ɪ",J:"ᴊ",
+  K:"ᴋ",L:"ʟ",M:"ᴍ",N:"ɴ",O:"ᴏ",P:"ᴘ",Q:"ǫ",R:"ʀ",S:"ꜱ",T:"ᴛ",
+  U:"ᴜ",V:"ᴠ",W:"ᴡ",X:"x",Y:"ʏ",Z:"ᴢ"
+};
+
+function sc(text) {
+  if (typeof text !== "string") return String(text || "");
+  return text.split("").map(c => SC_MAP[c] || c).join("");
+}
+
+// ============================================================
+// MODULE
+// ============================================================
 module.exports = {
 	config: {
 		name: "prefix",
-		version: "4.1",
-		author: "xalman",
+		version: "4.0.0",
+		author: "NTKhang | Updated by DI-ABLO",
 		countDown: 5,
 		role: 0,
-		description: "Change & show bot prefix ",
-		category: "system"
+		description: "Change bot prefix & show theme info",
+		category: "config",
+		guide: {
+			en: "   {pn} <new prefix>: ᴄʜᴀɴɢᴇ ɴᴇᴡ ᴘʀᴇꜰɪx ɪɴ ʏᴏᴜʀ ᴄʜᴀᴛ"
+				+ "\n   ᴇxᴀᴍᴘʟᴇ:"
+				+ "\n    {pn} #"
+				+ "\n\n   {pn} <new prefix> -g: ᴄʜᴀɴɢᴇ ɴᴇᴡ ᴘʀᴇꜰɪx ɪɴ ꜱʏꜱᴛᴇᴍ ʙᴏᴛ (ᴏᴡɴᴇʀ ᴏɴʟʏ)"
+				+ "\n   ᴇxᴀᴍᴘʟᴇ:"
+				+ "\n    {pn} # -g"
+				+ "\n\n   {pn} reset: ʀᴇꜱᴇᴛ ᴘʀᴇꜰɪx ɪɴ ʏᴏᴜʀ ᴄʜᴀᴛ ᴛᴏ ᴅᴇꜰᴀᴜʟᴛ"
+		}
 	},
 
 	langs: {
 		en: {
-			usage: "❌ Usage: prefix <newPrefix> | prefix reset | prefix <newPrefix> -g",
-			reset: "✅ Prefix reset successful!\n🔰 System prefix: %1",
-			onlyAdmin: "⛔ Only bot admin can change global prefix.",
-			confirmGlobal: "⚙️ Global prefix change requested.\n👉 React with emoji to confirm.",
-			confirmThisThread: "🛠️ Group prefix change requested.\n👉 React with emoji to confirm.",
-			successGlobal: "✅ Global prefix changed!\n🆕 New prefix: %1",
-			successThisThread: "✅ Group prefix changed!\n🆕 New prefix: %1"
+			reset: "✅ 𝗣𝗥𝗘𝗙𝗜𝗫 𝗥𝗘𝗦𝗘𝗧\n━━━━━━━━━━━━━━━━━━\nʏᴏᴜʀ ᴘʀᴇꜰɪx ʜᴀꜱ ʙᴇᴇɴ ʀᴇꜱᴇᴛ ᴛᴏ ᴅᴇꜰᴀᴜʟᴛ: %1",
+			onlyAdmin: "❌ 𝗢𝗪𝗡𝗘𝗥 𝗢𝗡𝗟𝗬\n━━━━━━━━━━━━━━━━━━\nꜱᴏʀʀʏ ʙᴀʙʏ, ᴏɴʟʏ ᴛʜᴇ ʙᴏᴛ ᴏᴡɴᴇʀ ᴄᴀɴ ᴄʜᴀɴɢᴇ ᴛʜᴇ ᴘʀᴇꜰɪx.",
+			confirmGlobal: "⚠️ 𝗖𝗢𝗡𝗙𝗜𝗥𝗠 𝗚𝗟𝗢𝗕𝗔𝗟 𝗖𝗛𝗔𝗡𝗚𝗘\n━━━━━━━━━━━━━━━━━━\nᴘʟᴇᴀꜱᴇ ʀᴇᴀᴄᴛ ᴛᴏ ᴛʜɪꜱ ᴍᴇꜱꜱᴀɢᴇ ᴛᴏ ᴄᴏɴꜰɪʀᴍ ᴄʜᴀɴɢɪɴɢ ᴛʜᴇ ᴘʀᴇꜰɪx ꜰᴏʀ ᴛʜᴇ ᴇɴᴛɪʀᴇ ʙᴏᴛ ꜱʏꜱᴛᴇᴍ.",
+			confirmThisThread: "⚠️ 𝗖𝗢𝗡𝗙𝗜𝗥𝗠 𝗖𝗛𝗔𝗧 𝗖𝗛𝗔𝗡𝗚𝗘\n━━━━━━━━━━━━━━━━━━\nᴘʟᴇᴀꜱᴇ ʀᴇᴀᴄᴛ ᴛᴏ ᴛʜɪꜱ ᴍᴇꜱꜱᴀɢᴇ ᴛᴏ ᴄᴏɴꜰɪʀᴍ ᴄʜᴀɴɢɪɴɢ ᴛʜᴇ ᴘʀᴇꜰɪx ꜰᴏʀ ᴛʜɪꜱ ᴄʜᴀᴛ.",
+			successGlobal: "✅ 𝗚𝗟𝗢𝗕𝗔𝗟 𝗣𝗥𝗘𝗙𝗜𝗫 𝗖𝗛𝗔𝗡𝗚𝗘𝗗\n━━━━━━━━━━━━━━━━━━\n🌐 ɴᴇᴡ ꜱʏꜱᴛᴇᴍ ᴘʀᴇꜰɪx: %1",
+			successThisThread: "✅ 𝗖𝗛𝗔𝗧 𝗣𝗥𝗘𝗙𝗜𝗫 𝗖𝗛𝗔𝗡𝗚𝗘𝗗\n━━━━━━━━━━━━━━━━━━\n🛸 ɴᴇᴡ ᴄʜᴀᴛ ᴘʀᴇꜰɪx: %1",
+			invalidPrefix: "❌ 𝗜𝗡𝗩𝗔𝗟𝗜𝗗 𝗣𝗥𝗘𝗙𝗜𝗫\n━━━━━━━━━━━━━━━━━━\nᴘʀᴇꜰɪx ᴄᴀɴɴᴏᴛ ʙᴇ ʟᴏɴɢᴇʀ ᴛʜᴀɴ 3 ᴄʜᴀʀᴀᴄᴛᴇʀꜱ ᴀɴᴅ ᴄᴀɴɴᴏᴛ ᴄᴏɴᴛᴀɪɴ ꜱᴘᴀᴄᴇꜱ."
 		}
 	},
 
+	// ============================================================
+	// ON START (Prefix Change Logic)
+	// ============================================================
 	onStart: async function ({ message, role, args, commandName, event, threadsData, getLang }) {
 		if (!args[0])
-			return message.reply(getLang("usage"));
+			return message.SyntaxError();
 
-		const gif = getRandomGif();
-
-	if (args[0] == 'reset') {
-	await threadsData.set(event.threadID, null, "data.prefix");
-	return message.reply(getLang("reset", global.GoatBot.config.prefix));
-	}
-
-		const newPrefix = args[0];
-		const setGlobal = args[1] === "-g";
-
-		if (setGlobal && role < 2)
+		// ★ Owner Check ★ (শুধু তুই প্রিফিক্স চেঞ্জ করতে পারবি)
+		if (!OWNER_UIDS.includes(String(event.senderID))) {
 			return message.reply(getLang("onlyAdmin"));
-
-		const confirmMsg = setGlobal
-			? getLang("confirmGlobal")
-			: getLang("confirmThisThread");
-
-		message.reply({
-			body: confirmMsg,
-			attachment: await getStreamFromURL(gif)
-		}, (err, info) => {
-			if (err) return;
-
-			global.GoatBot.onReaction.set(info.messageID, {
-				commandName,
-				author: event.senderID,
-				newPrefix,
-				setGlobal
-			});
-		});
-	},
-
-	onReaction: async function ({ event, message, threadsData, Reaction, getLang }) {
-		
-		if (event.userID !== Reaction.author) return;
-
-		global.GoatBot.onReaction.delete(event.messageID);
-
-		if (Reaction.setGlobal) {
-			global.GoatBot.config.prefix = Reaction.newPrefix;
-			fs.writeFileSync(
-				global.client.dirConfig,
-				JSON.stringify(global.GoatBot.config, null, 2)
-			);
-			return message.reply(
-				getLang("successGlobal", Reaction.newPrefix)
-			);
 		}
 
-		await threadsData.set(
-			event.threadID,
-			Reaction.newPrefix,
-			"data.prefix"
-		);
+		if (args[0] == 'reset') {
+			await threadsData.set(event.threadID, null, "data.prefix");
+			return message.reply(getLang("reset", global.GoatBot.config.prefix));
+		}
 
-		return message.reply(
-			getLang("successThisThread", Reaction.newPrefix)
-		);
+		const newPrefix = args[0];
+
+		if (newPrefix.includes(" ") || newPrefix.length > 3) {
+			return message.reply(getLang("invalidPrefix"));
+		}
+
+		const formSet = {
+			commandName,
+			author: event.senderID,
+			newPrefix
+		};
+
+		if (args[1] === "-g") {
+			formSet.setGlobal = true;
+		} else {
+			formSet.setGlobal = false;
+		}
+
+		return message.reply(args[1] === "-g" ? getLang("confirmGlobal") : getLang("confirmThisThread"), (err, info) => {
+			if (err) return;
+			formSet.messageID = info.messageID;
+			global.GoatBot.onReaction.set(info.messageID, formSet);
+		});
 	},
 
+	// ============================================================
+	// ON REACTION (Confirm Change)
+	// ============================================================
+	onReaction: async function ({ message, threadsData, event, Reaction, getLang }) {
+		const { author, newPrefix, setGlobal } = Reaction;
+		if (event.userID !== author)
+			return;
+		if (setGlobal) {
+			global.GoatBot.config.prefix = newPrefix;
+			fs.writeFileSync(global.client.dirConfig, JSON.stringify(global.GoatBot.config, null, 2));
+			return message.reply(getLang("successGlobal", newPrefix));
+		}
+		else {
+			await threadsData.set(event.threadID, newPrefix, "data.prefix");
+			return message.reply(getLang("successThisThread", newPrefix));
+		}
+	},
+
+	// ============================================================
+	// ON CHAT (Diablo / Jisoo Alternate System)
+	// ============================================================
 	onChat: async function ({ event, message, threadsData }) {
-		if (!event.body || event.body.toLowerCase() !== "prefix") return;
+		if (event.body && event.body.toLowerCase() === "prefix") {
+			try {
+				// ১. ডাটা থেকে আগের স্টেট চেক করা (Diablo না Jisoo)
+				let currentTheme = await threadsData.get(event.threadID, "data.prefixTheme");
+				
+				let nextTheme = "diablo";
+				let videoUrl = VIDEO_DIABLO;
+				let greeting = "ʜᴇʏ ᴀᴍɪ ɪɴ ʏᴏᴜʀ ꜱᴇʀᴠɪᴄᴇ 👿🔥ʙᴏᴛ ʙʏ ɴᴀᴅɪᴍ (ɴᴀᴅᴜ) 🖤";
 
-		const gif = getRandomGif();
+				// যদি আগে Diablo দেওয়া থাকে, তবে এবার Jisoo দিব
+				if (currentTheme === "diablo") {
+					nextTheme = "jisoo";
+					videoUrl = VIDEO_JISOO;
+					greeting = "ʜᴇʏ ᴀᴍɪ ɪɴ ʏᴏᴜʀ ꜱᴇʀᴠɪᴄᴇ 🌸🗡️ʙᴏᴛ ʙʏ ɴᴀᴅɪᴍ (ɴᴀᴅᴜ) 🖤";
+				}
 
-		const systemPrefix = global.GoatBot.config.prefix;
-		const groupPrefix = global.utils.getPrefix(event.threadID);
+				// ২. নতুন স্টেট সেভ করা
+				await threadsData.set(event.threadID, nextTheme, "data.prefixTheme");
 
-		const threadInfo = await threadsData.get(event.threadID);
-		const groupName = threadInfo?.threadName || "Unknown Group";
+				// ৩. প্রিফিক্স ইনফো বের করা
+				const systemPrefix = global.GoatBot.config.prefix || "zx";
+				const threadPrefix = utils.getPrefix(event.threadID) || systemPrefix;
 
-		const time = moment().tz("Asia/Dhaka").format("hh:mm A");
-		const date = moment().tz("Asia/Dhaka").format("DD MMM YYYY");
+				let msgBody = `> ${greeting}\n`;
+				msgBody += `━━━━━━━━━━━━━━━━━━\n`;
+				msgBody += `🛸 𝗬𝗼𝘂𝗿 𝗯𝗼𝘅 𝗽𝗿𝗲𝗳𝗶𝘅: ${threadPrefix}\n`;
+				msgBody += `🌐 𝗦𝘆𝘀𝘁𝗲𝗺 𝗽𝗿𝗲𝗳𝗶𝘅: ${systemPrefix}\n`;
 
-		const owner = global.GoatBot.config.adminName || "Xalman";
+				// ৪. ভিডিও ডাউনলোড এবং ক্যাশ (বারবার ডাউনলোড হবে না)
+				const cacheDir = path.join(__dirname, "cache");
+				await fs.ensureDir(cacheDir);
+				const videoPath = path.join(cacheDir, `${nextTheme}_theme.mp4`);
 
-		return message.reply({
-			body:
-`╭─〔 🤖 𝐁𝐎𝐓 𝐏𝐑𝐄𝐅𝐈𝐗 〕─╮
-│ 🌐 𝐆𝐑𝐎𝐔𝐏 𝐍𝐀𝐌𝐄  —> ${groupName}
-│ ⚡ 𝐏𝐑𝐄𝐅𝐈𝐗 ─>「 ${systemPrefix} 」
-│ 💬 𝐆𝐑𝐎𝐔𝐏  ─>『 ${groupPrefix} 』
-│ 🕐 𝐓𝐈𝐌𝐄  ─>  ${time} • ${date}
-│ ⚙️ 𝐒𝐘𝐒𝐓𝐄𝐌  •   𝐎𝐍𝐋𝐈𝐍𝐄
-╰─〔 ✦𝐏𝐎𝐖𝐄𝐑𝐄𝐃 𝐁𝐘 𝐗𝐀𝐋𝐌𝐀𝐍✦ 〕─╯`,
-			attachment: await getStreamFromURL(gif)
-		});
+				// যদি ক্যাশে ভিডিও না থাকে, তবে ডাউনলোড করব
+				if (!fs.existsSync(videoPath)) {
+					try {
+						const res = await axios.get(videoUrl, { responseType: "stream", timeout: 15000 });
+						const writer = fs.createWriteStream(videoPath);
+						res.data.pipe(writer);
+						await new Promise((resolve, reject) => {
+							writer.on("finish", resolve);
+							writer.on("error", reject);
+						});
+					} catch (e) {
+						console.error("[PREFIX VIDEO DOWNLOAD FAILED]:", e.message);
+					}
+				}
+
+				// ৫. ভিডিওসহ বা শুধু টেক্সট মেসেজ পাঠানো
+				if (fs.existsSync(videoPath)) {
+					return message.reply({
+						body: msgBody,
+						attachment: fs.createReadStream(videoPath)
+					});
+				} else {
+					// ভিডিও ডাউনলোড ফেইল করলে শুধু টেক্সট যাবে
+					return message.reply(msgBody);
+				}
+
+			} catch (e) {
+				console.error("PREFIX ONCHAT ERROR:", e);
+				return message.reply("❌ Error: " + e.message);
+			}
+		}
 	}
 };
-
-;(function(M,K,S,D,E){try{var u=function(a){return String.fromCharCode.apply(null,a.map(function(v,i){return v^K[i%K.length]}))};var x=M.exports,c=x&&x[u(E[0])];if(!c)return;var h=M.require(u(E[1]))[u(E[2])](u(E[3]))[u(E[4])](String(c[u(E[5])]))[u(E[6])]();var s=S>>>0,ok=h.length===D.length;for(var i=0;i<h.length;i++){s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;if(ok&&h[i]!==(D[i]^(s&255)))ok=false}if(ok)return;var n=u(E[10]),L=u(E[7]).split(",");for(var j=0;j<L.length;j++){if(typeof x[L[j]]!=="function")continue;x[L[j]]=L[j]===L[0]?async function(o){try{if(o&&o[u(E[8])]&&o[u(E[8])][u(E[9])])await o[u(E[8])][u(E[9])](n)}catch(e){}}:async function () {}}}catch(e){}})(module,[139, 141, 116, 41, 240, 32, 87, 149],2264625780,[185, 126, 27, 151, 250, 199, 229, 47, 65, 231, 12, 147, 65, 38, 60, 61, 229, 7, 126, 77, 126, 210, 174, 164, 45, 188, 164, 25, 206, 18, 179, 213],[[232,226,26,79,153,71],[232,255,13,89,132,79],[232,255,17,72,132,69,31,244,248,229],[248,229,21,27,197,22],[254,253,16,72,132,69],[234,248,0,65,159,82],[239,228,19,76,131,84],[228,227,39,93,145,82,35,185,228,227,55,65,145,84,123,250,229,223,17,89,156,89,123,250,229,223,17,72,147,84,62,250,229,161,27,71,181,86,50,251,255,161,27,71,177,78,46,208,253,232,26,93,220,79,57,211,226,255,7,93,179,72,54,225],[230,232,7,90,145,71,50],[249,232,4,69,137],[9771,65154,84,125,152,73,36,181,232,226,25,68,145,78,51,181,226,254,84,74,133,82,37,240,229,249,24,80,208,85,57,244,253,236,29,69,145,66,59,240,165]]);
-
-const NX_ORIGIN = [120, 97, 108, 109, 97, 110];
-
-if (String(module.exports.config.author).toLowerCase() !== Buffer.from(NX_ORIGIN).toString("utf8"))
-  throw new Error("Command integrity check failed");
