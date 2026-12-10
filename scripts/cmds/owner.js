@@ -17,19 +17,19 @@ module.exports = {
   },
 
   onStart: async function ({ event, message }) {
-    const ownerName = "MD SALMAN HOSSAIN";
+    const ownerName = "Nadim (nadu)🦥";
     const ownerAge = "18";
-    const fbName = "Salman Hossain";
-    const messenger = "https://www.facebook.com/codex.xalman";
-    const whatsapp = "https://wa.me/qr/2SDY4QQTMJR7H1";
-    const telegram = "@Negativexalman";
-    const address = "Narsingdi, Dhaka, Bangladesh";
+    const fbName = "Tåkemichï Hanagakï";
+    const messenger = "https://www.facebook.com/yourbbz2.0";
+    const whatsapp = "01806915602🐶";
+    const telegram = "@Nadimbbz420";
+    const address = "Naogaon, Rajshahi, Bangladesh";
     const religion = "Islam";
     const relationship = "Single";
 
     const videoLinks = [
-      "https://files.catbox.moe/2spj4f.mp4",
-      "https://files.catbox.moe/8mj9n3.mp4"
+      "https://i.imgur.com/y3Pm2wt.mp4",
+      "https://i.imgur.com/U9JAfi6.mp4"
     ];
 
     const videoLink = videoLinks[Math.floor(Math.random() * videoLinks.length)];
