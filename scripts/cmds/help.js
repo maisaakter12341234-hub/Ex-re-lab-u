@@ -59,7 +59,7 @@ module.exports = {
     name: "help",
     aliases: ["commands", "cmds"],
     version: "4.1",
-    author: "Xalman",
+    author: "NaDu",
     countDown: 5,
     role: 0,
     shortDescription: { en: "View command usage" },
@@ -138,7 +138,7 @@ module.exports = {
         }
       }
 
-      let helpMsg = `╭━━━━━〔 ✨ 𝐍𝐗 𝐀𝐈 𝐌𝐄𝐍𝐔 ✨ 〕━━━━━╮
+      let helpMsg = `╭━━━━━〔 ✨ 𝐍𝐀𝐃𝐔 𝐀𝐈 𝐌𝐄𝐍𝐔 ✨ 〕━━━━━╮
 ┃
 `;
 
